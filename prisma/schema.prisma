@@ -1,0 +1,125 @@
+// 整体院の予約・会員管理デモ
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum MemberStatus {
+  pending // 未契約
+  active // 有効（予約できる）
+  past_due // 予約ロック（決済失敗）
+  canceled // 解約
+}
+
+enum ReservationStatus {
+  confirmed
+  canceled
+}
+
+enum PaymentStatus {
+  paid
+  failed
+}
+
+model Plan {
+  id                    String   @id @default(cuid())
+  name                  String
+  price                 Int // 月額（円）
+  stripePriceId         String?  @map("stripe_price_id")
+  maxActiveReservations Int      @map("max_active_reservations") // 同時に持てる予約数
+  maxPerMonth           Int      @map("max_per_month") // 月の利用回数
+  sortOrder             Int      @default(0) @map("sort_order")
+  members               Member[]
+
+  @@map("plans")
+}
+
+model Member {
+  id                   String        @id @default(cuid())
+  lineUserId           String?       @unique @map("line_user_id")
+  displayName          String        @map("display_name")
+  isDemo               Boolean       @default(false) @map("is_demo")
+  planId               String?       @map("plan_id")
+  plan                 Plan?         @relation(fields: [planId], references: [id])
+  stripeCustomerId     String?       @unique @map("stripe_customer_id")
+  stripeSubscriptionId String?       @unique @map("stripe_subscription_id")
+  status               MemberStatus  @default(pending)
+  createdAt            DateTime      @default(now()) @map("created_at")
+  reservations         Reservation[]
+  payments             Payment[]
+
+  @@map("members")
+}
+
+model Bed {
+  id        String @id @default(cuid())
+  name      String
+  sortOrder Int    @default(0) @map("sort_order")
+  slots     Slot[]
+
+  @@map("beds")
+}
+
+model Slot {
+  id           String        @id @default(cuid())
+  bedId        String        @map("bed_id")
+  bed          Bed           @relation(fields: [bedId], references: [id])
+  startsAt     DateTime      @map("starts_at")
+  endsAt       DateTime      @map("ends_at")
+  course       Int // 施術コース（分）: 30 / 60
+  isBlocked    Boolean       @default(false) @map("is_blocked")
+  reservations Reservation[]
+
+  @@unique([bedId, startsAt])
+  @@index([startsAt])
+  @@map("slots")
+}
+
+model Reservation {
+  id         String            @id @default(cuid())
+  memberId   String            @map("member_id")
+  member     Member            @relation(fields: [memberId], references: [id])
+  slotId     String            @map("slot_id")
+  slot       Slot              @relation(fields: [slotId], references: [id])
+  status     ReservationStatus @default(confirmed)
+  createdAt  DateTime          @default(now()) @map("created_at")
+  canceledAt DateTime?         @map("canceled_at")
+
+  // 「同じ枠に確定済みの予約は1件だけ」は部分一意インデックスで守る（マイグレーションSQLに追加）
+  @@index([memberId, status])
+  @@map("reservations")
+}
+
+model Payment {
+  id              String        @id @default(cuid())
+  memberId        String        @map("member_id")
+  member          Member        @relation(fields: [memberId], references: [id])
+  stripeInvoiceId String        @unique @map("stripe_invoice_id")
+  amount          Int
+  status          PaymentStatus
+  paidAt          DateTime?     @map("paid_at")
+  createdAt       DateTime      @default(now()) @map("created_at")
+
+  @@map("payments")
+}
+
+model Admin {
+  id           String @id @default(cuid())
+  email        String @unique
+  passwordHash String @map("password_hash")
+
+  @@map("admins")
+}
+
+model StripeEvent {
+  id          String   @id // Stripeのイベント ID
+  type        String
+  processedAt DateTime @default(now()) @map("processed_at")
+
+  @@map("stripe_events")
+}

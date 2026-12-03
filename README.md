@@ -1,36 +1,60 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# こもれび整体院 予約・会員管理デモ
 
-## Getting Started
+LINEから予約と月額の支払いができる、整体院向けの予約・会員管理システムのデモです。
+架空の店舗を題材にしたポートフォリオ用のアプリで、決済はStripeのテストモードで動きます。
 
-First, run the development server:
+## できること（現時点）
+
+- 会員：空き枠の確認、予約、キャンセル、マイページ
+- 予約のルール：プランごとの「同時に持てる予約数」と「月の利用回数」をサーバー側で確認
+- 二重予約の防止：同じ枠に確定済みの予約は1件だけ（PostgreSQLの部分一意インデックス）
+- 管理者：ダッシュボード、枠の一括作成とブロック、予約一覧と取り消し、会員一覧、プラン設定
+- デモ会員ログイン：LINEを使わずに、契約済みの会員として試せる
+
+## これから作るもの
+
+1. LINEログイン（LIFF）と、予約の確定・キャンセルのLINE通知
+2. Stripeの月額決済、Webhook、決済失敗時の予約ロック、カード更新、再請求
+3. ダッシュボードの集計とCSV出力
+
+## 技術構成
+
+| 役割 | 技術 |
+| --- | --- |
+| 画面とサーバー | Next.js 16（App Router、Server Actions）、TypeScript |
+| DB | PostgreSQL、Prisma 7 |
+| 見た目 | Tailwind CSS 4 |
+| 認証 | 署名付きCookie（jose）、パスワードはbcryptでハッシュ化 |
+| 公開先 | Vercel、Neon |
+
+## ローカルで動かす
 
 ```bash
+cp .env.example .env   # DATABASE_URL と SESSION_SECRET を設定する
+npm install
+npm run db:migrate     # テーブルを作る
+npm run db:seed        # 管理者・プラン・ベッド・2週間分の枠を作る
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- 会員画面：http://localhost:3000
+- 管理画面：http://localhost:3000/admin（`.env` の ADMIN_EMAIL / ADMIN_PASSWORD でログイン）
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Vercelに公開する
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. VercelでこのリポジトリをImportする
+2. 環境変数 `DATABASE_URL`、`SESSION_SECRET` を設定する
+3. デプロイすると `vercel-build` でマイグレーションが実行される
+4. 初回だけ、手元から本番DBに向けて `npm run db:seed` を実行する
 
-## Learn More
+## ディレクトリ
 
-To learn more about Next.js, take a look at the following resources:
+```
+prisma/              スキーマ、マイグレーション、初期データ
+src/app/(member)/    会員向け画面（トップ、ログイン、予約、マイページ）
+src/app/admin/       管理画面
+src/app/actions/     Server Actions（会員用・管理者用）
+src/lib/             DB接続、セッション、予約ロジック、日時の変換
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+日時はDBにUTCで保存し、画面と入力は日本時間で扱います。
