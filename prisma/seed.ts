@@ -8,14 +8,13 @@ import { addDays, todayJst } from "../src/lib/time";
 const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 
 async function main() {
-  // 管理者（デモ用）。公開時は ADMIN_EMAIL / ADMIN_PASSWORD を環境変数で指定する
-  const email = process.env.ADMIN_EMAIL ?? "admin@example.com";
-  const password = process.env.ADMIN_PASSWORD ?? "demo-password";
-  await db.admin.upsert({
-    where: { email },
-    update: { passwordHash: await bcrypt.hash(password, 10) },
-    create: { email, passwordHash: await bcrypt.hash(password, 10) },
-  });
+  // 管理者。ADMIN_PASSWORD が未設定か空なら作らない（推測できるパスワードで公開しないため）
+  const email = (process.env.ADMIN_EMAIL || "admin@example.com").trim().toLowerCase();
+  const password = process.env.ADMIN_PASSWORD;
+  if (password) {
+    const passwordHash = await bcrypt.hash(password, 10);
+    await db.admin.upsert({ where: { email }, update: { passwordHash }, create: { email, passwordHash } });
+  }
 
   if ((await db.plan.count()) === 0) {
     await db.plan.createMany({
@@ -43,7 +42,7 @@ async function main() {
     closedWeekdays: [3],
   });
   const { count } = await db.slot.createMany({ data: slots, skipDuplicates: true });
-  console.log(`seed: 管理者 ${email} / 枠 ${count}件を追加`);
+  console.log(`seed: 管理者 ${password ? "設定済み" : "スキップ（ADMIN_PASSWORD が未設定）"} / 枠 ${count}件を追加`);
 }
 
 main()
