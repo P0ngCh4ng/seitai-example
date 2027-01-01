@@ -43,9 +43,11 @@ npm run dev
 ## Vercelに公開する
 
 1. VercelでこのリポジトリをImportする
-2. 環境変数 `DATABASE_URL`、`SESSION_SECRET` を設定する
-3. デプロイすると `vercel-build` でマイグレーションが実行される
-4. 初回だけ、手元から本番DBに向けて `npm run db:seed` を実行する
+2. 環境変数 `DATABASE_URL`、`SESSION_SECRET`、`ADMIN_EMAIL`、`ADMIN_PASSWORD` を設定する
+3. デプロイすると `vercel-build` でマイグレーションと初期データの投入が実行される
+
+`ADMIN_PASSWORD` が未設定なら、管理者は作られません。設定または変更した後は、再デプロイすると反映されます。
+デプロイのたびに、その日から2週間分の足りない枠が追加されます。
 
 ## ディレクトリ
 
