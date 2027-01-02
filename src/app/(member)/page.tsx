@@ -11,7 +11,7 @@ export default async function Home() {
         <p className="text-sm text-gray-600 leading-relaxed">
           こもれび整体院は、月額制の整体院です。
           <br />
-          予約はLINEから、空いている時間を選ぶだけ。
+          空いている時間を選ぶだけで予約できます。
         </p>
         <div className="flex justify-center gap-3">
           <LinkButton href="/reserve">空き状況を見る</LinkButton>

@@ -11,7 +11,7 @@ const nav = [
 ] as const;
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const admin = await requireAdmin();
+  await requireAdmin();
   return (
     <div className="flex flex-1 flex-col md:flex-row">
       <aside className="bg-emerald-900 text-emerald-50 md:w-52 md:shrink-0">
@@ -24,7 +24,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           ))}
         </nav>
         <form action={adminLogout} className="hidden px-4 pb-4 text-xs text-emerald-200 md:block">
-          <p className="truncate">{admin.email}</p>
+          <p className="truncate">管理者</p>
           <button className="mt-1 underline">ログアウト</button>
         </form>
       </aside>
