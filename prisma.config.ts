@@ -8,6 +8,7 @@ export default defineConfig({
     seed: "tsx prisma/seed.ts",
   },
   datasource: {
-    url: process.env["DATABASE_URL"],
+    // マイグレーションはロックを使うため、Neonのプール接続（-pooler）ではなく直接接続で実行する
+    url: process.env["DATABASE_URL"]?.replace(/-pooler(?=\.[^@/]*\.neon\.tech)/, ""),
   },
 });
